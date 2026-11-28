@@ -253,6 +253,18 @@
   <div id="review-body" style="margin-top:10px"></div>
 </div>
 
+<!-- ══ [2026-11-26] 월간 맞대조 — 바깥 자료(CSV)로 다시 계산해 시그널의 자료·판정이 같은지 본다. 보기 전용 ══ -->
+<div class="panel" id="xc-panel" style="max-width:760px;margin:14px auto 0">
+  <div class="panel-title">월간 맞대조 &mdash; CSV로 다시 계산해 자료 · 판정이 같은지 (보기 전용)</div>
+  <div class="hint">순서: ① 주가 Data\CSV\CSV 업데이트.bat ② 위에서 '오늘 신호 확인' ③ 여기서 두 파일을 고르고 맞대조. 고를 파일: <b>QQQ corrected OHLC 1996-2026 v2.csv</b> · <b>VIXCLS.csv</b> (한 번에 둘 다 골라도 됨)</div>
+  <div class="grid g2" style="margin-top:8px">
+    <div><label>CSV 파일 (QQQ v2 · VIXCLS)</label><input type="file" id="xc-files" accept=".csv" multiple></div>
+    <div><label>볼 기간 시작 (비우면 지난달 1일)</label><input type="date" id="xc-from"></div>
+  </div>
+  <div class="toggle-row" style="margin-top:10px"><button class="btn" id="btn-xc" type="button">🧪 맞대조</button></div>
+  <div id="xc-body" style="margin-top:10px"></div>
+</div>
+
 <!-- ══ [2026-11-06] 장중 미리보기 — 보기 전용. 판정·주문·시트 기록과 무관 ══ -->
 <div class="panel" id="pv-panel" style="max-width:760px;margin:14px auto 0">
   <div class="panel-title">장중 미리보기 &mdash; 이대로 마감하면 내일 아침 신호 (보기 전용)</div>
@@ -1580,6 +1592,97 @@ document.getElementById('btn-pv').addEventListener('click', pvRunUI);
 document.getElementById('btn-pv-clear').addEventListener('click', () => { ['pv-price', 'pv-high', 'pv-low', 'pv-vix'].forEach(id => document.getElementById(id).value = ''); document.getElementById('pv-body').innerHTML = ''; });
 
 // ═══════════════════════════════════════════════════════════
+
+// ══ [2026-11-26] 월간 맞대조 — 보기 전용 ═══════════════════════════════════
+//   시그널이 API · 중계로 받은 자료(RAW · VIX_MAP)와 Dan PC의 CSV(Yahoo QQQ · FRED VIXCLS)를 날마다 견주고,
+//   2005년부터를 CSV 값으로 바꾼 자료로 같은 엔진(runAll)을 다시 돌려 볼 기간의 판정(플랜 A · 트라이팟 · 빚 방어 · 바닥 공격 · 목표 배분)이 같은지 본다.
+//   판정 카드 · 오늘 주문 · 시트 기록 · 저장값을 건드리지 않는다(RAW · VIX_MAP은 계산 뒤 그대로 되돌림). 빚 자료(신용잔고 · M2 · 하이일드)는 CSV가 없어 보지 않는다.
+const XC_FROM_CSV = '2005-01-03', XC_TOL = 0.011;
+function xcParse(text) {
+  const L = String(text || '').trim().split(/\r?\n/); if (!L.length) return null;
+  const h = L[0].split(',').map(s => s.trim().toLowerCase());
+  if (h[0] === 'date' && h.includes('close') && h.includes('high') && h.includes('low')) {
+    const ix = k => h.indexOf(k); const out = new Map();
+    for (const l of L.slice(1)) { const p = l.split(','); const d = (p[0] || '').trim(); const c = +p[ix('close')], hi = +p[ix('high')], lo = +p[ix('low')], o = +p[ix('open')];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d) && c > 0) out.set(d, { date: d, close: c, high: hi, low: lo, open: o }); }
+    return { kind: 'QQQ', map: out };
+  }
+  if (h.length >= 2 && /vixcls/.test(h[1])) {
+    const out = new Map();
+    for (const l of L.slice(1)) { const p = l.split(','); const d = (p[0] || '').trim(), v = parseFloat(p[1]); if (/^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(v) && v > 0) out.set(d, v); }
+    return { kind: 'VIX', map: out };
+  }
+  return null;
+}
+function xcPrevMonthStart(ymd) { let y = +ymd.slice(0, 4), m = +ymd.slice(5, 7) - 1; if (m < 1) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0') + '-01'; }
+// 계산만 — 화면과 무관. 결과 객체를 돌려준다.
+function xcCompute(qmap, vmap, from) {
+  const ownRAW = RAW.slice(), ownV = new Map(VIX_MAP);
+  const lastOwn = ownRAW[ownRAW.length - 1].date;
+  const lastQ = [...qmap.keys()].sort().pop(), lastV = [...vmap.keys()].sort().pop();
+  const to = [lastOwn, lastQ].sort()[0];
+  const dataDiff = [], missOwn = [], missCsv = [];
+  // 자료 견주기 (볼 기간)
+  const ownSet = new Set(ownRAW.map(r => r.date));
+  for (const r of ownRAW) {
+    if (r.date < from || r.date > to) continue;
+    const c = qmap.get(r.date);
+    if (!c) { missCsv.push(r.date + ' QQQ'); continue; }
+    for (const k of ['close', 'high', 'low']) if (Math.abs(c[k] - r[k]) > XC_TOL) dataDiff.push({ d: r.date, what: 'QQQ ' + k, own: r[k], csv: c[k] });
+    if (r.date <= lastV) { const v0 = ownV.get(r.date), v1 = vmap.get(r.date);
+      if (v1 != null && v0 == null) missOwn.push(r.date + ' VIX');
+      else if (v1 == null && v0 != null) missCsv.push(r.date + ' VIX');
+      else if (v1 != null && Math.abs(v1 - v0) > XC_TOL) dataDiff.push({ d: r.date, what: 'VIX', own: v0, csv: v1 }); }
+  }
+  for (const d of qmap.keys()) if (d >= from && d <= to && !ownSet.has(d)) missOwn.push(d + ' QQQ');
+  // CSV로 바꾼 자료 만들기 (2005~, 시그널에 있는 날만 바꿈 — 날짜 축은 시그널 것 그대로)
+  const csvRAW = ownRAW.map(r => { if (r.date < XC_FROM_CSV) return r; const c = qmap.get(r.date); return c ? { ...r, close: c.close, high: c.high, low: c.low, open: isFinite(c.open) && c.open > 0 ? c.open : r.open } : r; });
+  const csvV = new Map(ownV); for (const [d, v] of vmap) if (d >= XC_FROM_CSV) csvV.set(d, v);
+  const savedRAW = RAW, savedV = VIX_MAP; let A, B;
+  try { RAW = ownRAW; VIX_MAP = ownV; A = runAll(); RAW = csvRAW; VIX_MAP = csvV; B = runAll(); }
+  finally { RAW = savedRAW; VIX_MAP = savedV; }
+  const sigDiff = []; const mixS = m => [m.QQQ ? 'Q' + m.QQQ : '', m.QLD ? 'L' + m.QLD : '', m.TQQQ ? 'T' + m.TQQQ : '', m.BOXX ? 'B' + m.BOXX : ''].filter(Boolean).join(' ') || 'B100';
+  let nDays = 0;
+  for (let i = 0; i < ownRAW.length; i++) {
+    const d = ownRAW[i].date; if (d < from || d > to) continue; nDays++;
+    const items = [];
+    if (A._aArr[i] !== B._aArr[i]) items.push('플랜 A ' + ANAME[A._aArr[i]] + ' → ' + ANAME[B._aArr[i]]);
+    if (A._tArr[i] !== B._tArr[i]) items.push('트라이팟 ' + TNAME[A._tArr[i]] + ' → ' + TNAME[B._tArr[i]]);
+    if (A._dgArr[i] !== B._dgArr[i]) items.push('빚 방어 ' + A._dgArr[i] + ' → ' + B._dgArr[i]);
+    if (A._ogArr[i] !== B._ogArr[i]) items.push('바닥 공격 ' + A._ogArr[i] + ' → ' + B._ogArr[i]);
+    const ma = mixS(A._mixArr[i]), mb = mixS(B._mixArr[i]); if (ma !== mb) items.push('목표 ' + ma + ' → ' + mb);
+    if (items.length) sigDiff.push({ d, items });
+  }
+  const level = sigDiff.length ? 2 : (dataDiff.length || missOwn.length) ? 1 : 0;
+  return { from, to, lastOwn, lastQ, lastV, nDays, dataDiff, missOwn, missCsv, sigDiff, level };
+}
+async function xcRunUI() {
+  const out = document.getElementById('xc-body'); out.innerHTML = '<div class="hint">계산 중...</div>';
+  try {
+    if (!Array.isArray(RAW) || !RAW.length) { out.innerHTML = '<div class="warn r">먼저 위에서 \'오늘 신호 확인\'을 누르세요.</div>'; return; }
+    const ny = nyNow(); const age = daysBetween ? daysBetween(RAW[RAW.length - 1].date, ny.date) : 0;
+    if (age > 5) { out.innerHTML = '<div class="warn r">시그널 자료가 ' + RAW[RAW.length - 1].date + '까지뿐입니다. 먼저 \'오늘 신호 확인\'을 누르세요.</div>'; return; }
+    const files = [...(document.getElementById('xc-files').files || [])];
+    if (!files.length) { out.innerHTML = '<div class="warn r">CSV 파일을 고르세요 (QQQ corrected OHLC 1996-2026 v2.csv · VIXCLS.csv).</div>'; return; }
+    let q = null, v = null; const bad = [];
+    for (const f of files) { const p = xcParse(await f.text()); if (!p) bad.push(f.name); else if (p.kind === 'QQQ') q = p.map; else v = p.map; }
+    if (!q || !v) { out.innerHTML = '<div class="warn r">두 파일이 다 필요합니다. 읽은 것: ' + (q ? 'QQQ ' : '') + (v ? 'VIX ' : '') + (bad.length ? ' · 못 읽은 파일: ' + bad.join(', ') : '') + '</div>'; return; }
+    const fromIn = document.getElementById('xc-from').value; const from = fromIn || xcPrevMonthStart(ny.date);
+    const t0 = performance.now(); const X = xcCompute(q, v, from); const ms = Math.round(performance.now() - t0);
+    const icon = ['🟢', '🟡', '🔴'][X.level];
+    const head = ['자료 · 판정 모두 같음', '판정은 같지만 자료가 다른 날이 있음 — 값을 확인', '판정이 다른 날이 있음 — 그날 주문을 확인하고 Claude에게 화면을 보낼 것'][X.level];
+    let h = `<div class="why2" style="font-size:15px"><b>${icon} ${head}</b><br>볼 기간 ${X.from} ~ ${X.to} (거래일 ${X.nDays}일) · 시그널 자료 끝 ${X.lastOwn} · CSV 끝 QQQ ${X.lastQ} · VIX ${X.lastV}</div>`;
+    const lim = (a, n) => a.length > n ? a.slice(0, n).concat(['… 외 ' + (a.length - n) + '건']) : a;
+    if (X.sigDiff.length) h += '<div class="warn r"><b>판정이 다른 날</b><br>' + lim(X.sigDiff.map(s => s.d + ' · ' + s.items.join(' · ')), 30).join('<br>') + '</div>';
+    if (X.dataDiff.length) h += '<div class="warn y"><b>값이 다른 날 (시그널 → CSV)</b><br>' + lim(X.dataDiff.map(x => `${x.d} ${x.what} ${(+x.own).toFixed(2)} → ${(+x.csv).toFixed(2)}`), 30).join('<br>') + '</div>';
+    if (X.missOwn.length) h += '<div class="warn y"><b>CSV엔 있는데 시그널에 없는 날</b><br>' + lim(X.missOwn, 30).join('<br>') + '</div>';
+    if (X.missCsv.length) h += '<div class="hint"><b>시그널엔 있는데 CSV에 없는 날</b>(CSV가 덜 갱신됐거나 휴일 차이 — 판정엔 영향 없음): ' + lim(X.missCsv, 15).join(', ') + '</div>';
+    h += `<div class="hint">CSV로 바꾼 범위: QQQ · VIX ${XC_FROM_CSV}~ (그 앞은 시그널 내장 자료 그대로). 허용 차이 ±${XC_TOL}. 빚 자료(신용잔고 · M2 · 하이일드)는 CSV가 없어 보지 않음. 계산 ${ms}ms. 판정 · 주문 · 시트 기록 · 저장값은 바뀌지 않습니다.</div>`;
+    out.innerHTML = h;
+  } catch (e) { out.innerHTML = '<div class="warn r">맞대조 중 오류: ' + String(e && e.message || e) + ' — 판정 · 기록에는 영향 없습니다.</div>'; console.error(e); }
+}
+document.getElementById('btn-xc').addEventListener('click', xcRunUI);
+
 </script>
 </body>
 </html>
