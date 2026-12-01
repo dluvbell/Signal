@@ -1083,9 +1083,9 @@ function planShort(t){ const p=[]; if(t.QQQ>0)p.push('Q'+t.QQQ); if(t.QLD>0)p.pu
 //   (하이일드·VIX·월 자료가 늦게 들어와 어제가 다시 계산됐거나, 며칠 건너뛴 경우). 둘이 같으면 종전과 똑같이 움직인다.
 //   적는 때 = '오늘 신호 확인'으로 확정 신호 값·받은 자료로 판정했을 때만(check). 미리보기·재검토·밀린 날 채움은 적지 않는다.
 const SHOWN_KEY='sig:shown', UPD_KEY='sig:upd-ack', UPD_VER='U-20261116';
-function shownGet(){ const o=lsGetObj(SHOWN_KEY), ok=x=>!!(x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&x.t&&[x.t.QQQ,x.t.TQQQ,x.t.BOXX].every(v=>typeof v==='number'&&isFinite(v)&&v>=0&&v<=100)&&Math.abs(x.t.QQQ+x.t.TQQQ+x.t.BOXX-100)<1e-6);
+function shownGet(){ const o=lsGetObj(SHOWN_KEY), ok=x=>!!(x&&typeof x.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&x.t&&[x.t.QQQ,x.t.QLD||0,x.t.TQQQ,x.t.BOXX].every(v=>typeof v==='number'&&isFinite(v)&&v>=0&&v<=100)&&Math.abs(x.t.QQQ+(x.t.QLD||0)+x.t.TQQQ+x.t.BOXX-100)<1e-6);
   return {cur:ok(o.cur)?o.cur:null, prev:ok(o.prev)?o.prev:null}; }
-function shownMark(date,t){ const s=shownGet(), e={d:date,t:{QQQ:t.QQQ,QLD:0,TQQQ:t.TQQQ,BOXX:t.BOXX}};
+function shownMark(date,t){ const s=shownGet(), e={d:date,t:{QQQ:t.QQQ,QLD:t.QLD||0,TQQQ:t.TQQQ,BOXX:t.BOXX}};
   if(s.cur && s.cur.d>date) return;                                   // 더 이른 기준일(오래된 자료)은 적지 않는다
   lsSetObj(SHOWN_KEY, (s.cur && s.cur.d===date) ? {cur:e,prev:s.prev} : {cur:e,prev:s.cur}); }   // 같은 기준일을 다시 누르면 그날 것만 바꾼다
 function shownBefore(date){ const s=shownGet(); return (s.cur&&s.cur.d<date)?s.cur:(s.prev&&s.prev.d<date)?s.prev:null; }
