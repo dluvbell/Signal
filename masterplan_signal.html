@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MasterPlan — Signal Tower · 플랜 A 섞기판 3×3 (새 플랜 A ½ + 트라이팟 ⅔ ½)</title>
+<!-- 2026-12-03 현금 통 새 규칙 (2026-12-03 Dan 결정): 계좌 = 섞기판 통 75 : 현금 통 25 (또는 70 : 30 — 주문 칸에서 고름, sig:cash-ratio). 현금 통은 평소 XLP(신호 안 따름). ① 피하기: 섞기판 목표 BOXX 100 이고 QQQ 종가가 52주(252봉) 최고 종가 대비 −25% 이하 → 다음 거래일 XLP→BOXX, BOXX 100이 끝나면 다음 거래일 BOXX→XLP. ② 투입: 빚 바닥 공격이 켜진 날 → 다음 거래일 현금 통 전부를 섞기판 통에 넣음(투입 중엔 재맞춤 없음). ③ 복원: 빚 바닥 공격이 꺼진 날 → 다음 거래일 계좌의 25(30)%를 다시 현금 통으로. ④ 새해 첫 거래일 겉 리밸(투입 중엔 없음). 신호 계산 · 칸 판정 · 빚 방어 · 빚 바닥 공격 · 시트 기록은 그대로 — 현금 통은 따로 계산해 판정 카드 한 줄(cashLine)과 주문 칸(cashBlock)에만 보임(cashWalk · cashPot). 현금 통 점검 패널은 XLU를 빼고 XLP만. ?test 로 열면 현금 통 자기 점검 표. -->
 <!-- 2026-11-17b 빚 자료 경고를 맨 위로: ① 빚 중계가 3일(서로 다른 날) 넘게 실패하면 노란 경고('sig:debt-fail') ② 발표 일정보다 늦은 월 자료 — 신용잔고(FINRA, 다음 달 셋째 주)는 28일부터 지난달분, M2(H.6, 다음 달 넷째 화요일)는 29일부터 지난달분이 있어야 함 — 1달 늦으면 노란, 2달 이상이면 주황 ③ 빚 경보가 켜졌고 방아쇠를 기다리는 동안 하이일드가 4일 넘게 묵으면 주황. 판정·주문·시트 기록은 그대로. -->
 <!-- 2026-11-17 빚 바닥 공격 추가 (2026-11-17 결정): 신용잔고÷M2 초과분이 어떤 달 −30% 이하 → 켜짐(걸쇠), 켜진 뒤 어떤 달 0% 이상 → 꺼짐. 자료는 빚 방어와 같이 '다음 달 마지막 날'부터. 켜진 동안 섞기판 목표의 QQQ 몫을 QLD로(TQQQ·BOXX 그대로). 하이일드 조건 없음. 빚 방어 방아쇠가 당겨진 날엔 적용하지 않음(둘은 같은 때 켜질 수 없음). 칸 판정·빚 방어·크래쉬 투입·재검토 모형·시트 키·열은 그대로 — 바닥 공격이 꺼진 날의 판정은 고치기 전과 같음. -->
 <!-- 2026-11-16 검증 뒤 고침 (신호 계산·칸 판정·빚 방어 계산·시트 키·열은 그대로 — 전 이력 6,917봉 판정이 고치기 전과 같음): ① 주문 칸이 '오늘 다시 계산한 어제 목표'뿐 아니라 '이 기기에서 마지막으로 본 목표'(sig:shown)와도 견준다 — 자료가 늦게 들어오거나 하루 걸러도 주문이 사라지지 않는다. ② 빚 방어를 넣기 전부터 방아쇠가 당겨져 있던 경우의 '한 번 옮기기' 주문과 한 번 뜨는 안내 상자(sig:upd-ack = U-20261116). ③ API를 못 받으면 앞서 받은 자료(sig:api-cache)로 판정하고 노란 경고 · 내장 자료만으로 판정한 날은 시트에 적지 않는다. ④ 신호 값·토글이 확정값(칸의 기본값)과 다르면 빨간 경고. ⑤ 75:25 안내 — 평가액 칸 = 섞기판 통(계좌의 75% 몫), 새해 정기 리밸은 속·겉 둘 다, 크래쉬 투입은 지침서대로(이 파일은 계산하지 않음). 집행 문구 = 다음 거래일 오후 3시쯤 직접(파는 것부터). ⑥ 경미: .warn.r 색 · VIX 손 입력 줄의 # 메모 무시 · 빚 손 입력에서 쓰지 않은 줄 알림 · 감시기 제목 252거래일. -->
@@ -130,7 +131,7 @@
 <div id="upd-notice" class="warn y" style="display:none;margin:0 0 14px">
   <b>2026-11-16에 고친 것 — 한 번 확인해 주세요</b><br>
   ① <b>빚 방어</b>(2026-11-15 추가): 빚 경보가 켜진 동안 하이일드 방아쇠가 당겨지면 목표의 TQQQ 몫이 QQQ로 바뀝니다. 지금 상태는 판정 카드의 '빚 방어' 칸에 나옵니다. 방아쇠가 이미 당겨져 있어 어제 목표가 달라졌다면 '오늘 주문' 칸에 <b>한 번 옮기는 주문</b>(빚 방어 전 목표 → 오늘 목표)이 나옵니다 — 아래 버튼을 누를 때까지 계속 보입니다.<br>
-  ② <b>평가액 칸</b>은 계좌 전체가 아니라 <b>섞기판 통(계좌의 75% 몫)</b> 금액입니다 — 계좌 전체 금액을 넣어 두었다면 고쳐 주세요. 계좌 전체 = 섞기판 통 75 : 현금(BOXX) 25, 새해 첫 거래일에 속(통 안 비중)과 겉(75:25) 둘 다 맞춥니다.<br>
+  ② <b>평가액 칸</b>은 계좌 전체가 아니라 <b>섞기판 통</b> 금액입니다(현금 통 XLP · BOXX는 빼고, 투입 중엔 계좌 전체) — 계좌 전체 금액을 넣어 두었다면 고쳐 주세요. 현금 통은 '오늘 주문' 칸 아래의 현금 통 칸을 따릅니다(2026-12-03 새 규칙).<br>
   ③ 집행은 다음 거래일 <b>오후 3시쯤 직접</b>(파는 것부터).<br>
   ④ 신호 값·토글이 확정값과 다르면 빨간 경고가 뜹니다 · API를 못 받으면 앞서 받은 자료로 판정하고 노란 경고를 띄웁니다 · '오늘 주문' 칸은 이 기기에서 마지막으로 본 목표와도 견줍니다(자료가 늦게 들어오거나 하루 걸러도 주문이 사라지지 않음).
   <div style="margin-top:8px"><button type="button" id="upd-notice-ok" style="font:inherit;font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer">확인했습니다 · 다시 보지 않기</button></div>
@@ -217,6 +218,7 @@
   <div class="verdict" id="verdict">
     <div class="state" id="v-state">—</div>
     <div class="asset" id="v-asset">—</div>
+    <div class="asset" id="v-cash" style="font-size:15px;margin-top:6px"></div>
     <div class="early" id="v-early" style="display:none">무릎 선행진입 (E) 상태 — MA 확정 전 진입</div>
     <div class="note" id="v-note">—</div>
   </div>
@@ -265,6 +267,14 @@
   <div id="xc-body" style="margin-top:10px"></div>
 </div>
 
+<!-- ══ [2026-12-02] 현금 통 점검 — XLP와 QQQ의 1년 상관. 보기 전용 (판정 · 주문 · 시트 기록 · 저장값과 무관). [2026-12-03] XLU 뺌 ══ -->
+<div class="panel" id="cc-panel" style="max-width:760px;margin:14px auto 0">
+  <div class="panel-title">현금 통 점검 &mdash; XLP와 QQQ의 1년 상관 (보기 전용)</div>
+  <div class="hint">현금 통(XLP)은 나스닥과 따로 움직여야 쓸모가 있습니다. 새해 첫 주 점검 때 한 번 눌러 숫자를 적어 둡니다. 위의 Massive API Key로 QQQ · XLP 일봉을 받습니다(2번 요청).</div>
+  <div class="toggle-row" style="margin-top:10px"><button class="btn" id="btn-cc" type="button">🔗 상관 보기</button></div>
+  <div id="cc-body" style="margin-top:10px"></div>
+</div>
+
 <!-- ══ [2026-11-06] 장중 미리보기 — 보기 전용. 판정·주문·시트 기록과 무관 ══ -->
 <div class="panel" id="pv-panel" style="max-width:760px;margin:14px auto 0">
   <div class="panel-title">장중 미리보기 &mdash; 이대로 마감하면 내일 아침 신호 (보기 전용)</div>
@@ -286,12 +296,13 @@
   <div class="panel-title">오늘 주문 &mdash; 플랜 A 섞기판 (3×3)</div>
   <div id="aux-body"></div>
   <div class="grid g2" style="margin-top:14px">
-    <div><label>섞기판 통 평가액 (선택 · 계좌의 75% 몫 — 현금 25%는 빼고)</label>
+    <div><label>섞기판 통 평가액 (선택 · 현금 통 XLP · BOXX는 빼고 — 투입 중엔 계좌 전체)</label>
       <input type="number" id="trn-value" step="1" placeholder="넣으면 주문 금액까지"></div>
-    <div></div>
+    <div><label>계좌 비율 (섞기판 통 : 현금 통) — 이 기기에 기억</label>
+      <select id="cash-ratio"><option value="25">75 : 25</option><option value="30">70 : 30</option></select></div>
   </div>
   <div class="hint">목표 배분 = ½ 새 플랜 A + ½ 트라이팟 ⅔ (위 3×3 표) — <b>섞기판 통 안</b>의 비중입니다. 목표가 어제와 다르면 그날 총액으로 섞기판 통 전체를 새 목표대로 맞춥니다 &middot; 칸만 바뀌고 배분이 같으면 매매 없음 &middot; 집행은 다음 거래일 오후 3시쯤 직접(파는 것부터).<br>
-    계좌 전체 = 섞기판 통 75 : 현금(BOXX) 25. 현금 25%는 크래쉬 때만 섞기판 통에 넣고 전고점을 되찾으면 다시 뺍니다 — 지침서의 크래쉬 투입 규칙대로(이 파일은 크래쉬 투입을 계산하지 않습니다) &middot; 새해 첫 거래일 정기 리밸은 속(통 안 비중)과 겉(75:25) 둘 다.<br>
+    계좌 전체 = 섞기판 통 75 : 현금 통 25 (또는 70 : 30 — 위에서 고름). 현금 통은 평소 XLP · 신호를 따르지 않음. <b>피하기</b>: 섞기판 목표 BOXX 100 이고 QQQ가 52주 최고 종가 대비 −25% 이하 → XLP를 BOXX로, BOXX 100이 끝나면 XLP로 · <b>투입</b>: 빚 바닥 공격이 켜지면 현금 통 전부를 섞기판 통에 · <b>복원</b>: 빚 바닥 공격이 꺼지면 계좌의 25(30)%를 다시 현금 통으로 · 모두 판정 다음 거래일 집행 &middot; 새해 첫 거래일 정기 리밸은 속(통 안 비중)과 겉(계좌 비율) 둘 다 — 투입 중엔 겉 리밸 없음.<br>
     현행 1.7(STRONG QQQ 65 · TQQQ 35 / MID A안 코어 QQQ 35 · 손절 10% / OUT BOXX 100)은 그림자 기록만 합니다.</div>
 </div>
 
@@ -717,6 +728,7 @@ function render(R){
   nt.textContent = '플랜 A '+ANAME[R.a]+' × 트라이팟 '+TNAME[T.state]+' — 두 표의 비중을 반씩 더함'
     +(planShort(R.mix)!==planShort(R.mixRaw)?(R.mix.QLD>0?' · 빚 바닥 공격: QQQ 몫을 QLD로':' · 빚 방어: TQQQ 몫을 QQQ로')+' (원래 '+planLabel(R.mixRaw)+')':'');
   document.getElementById('v-early').style.display=R.early?'inline-block':'none';
+  try{ const ce=document.getElementById('v-cash'); if(ce) ce.textContent=cashLine(R); }catch(e){ console.error(e); }   // [2026-12-03] 현금 통
 
   // ── 3×3 행동표 ──
   const ce=R._cellArr||[], prevCell=ce.length>1?ce[ce.length-2]:null;
@@ -1148,7 +1160,7 @@ function renderOrder(R){
     acts.push((cellSw?lab(A.prevA,A.prevT)+' → '+lab(A.a,A.t):dgSw?'빚 방어 '+(A.dg?'켜짐':'꺼짐'):'빚 바닥 공격 '+(A.og?'켜짐':'꺼짐'))+': 목표 배분이 그대로 <b>'+planLabel(T)+'</b>입니다 — 주문 없음.');
   } else why.push('두 표 모두 어제와 같습니다 ('+lab(A.a,A.t)+').');
   const m=+A.date.slice(5,7), dd=+A.date.slice(8,10);
-  if(m===12 && dd>=24){ acts.push('연말 — 새해 첫 거래일에 <b>정기 리밸</b>: 속(섞기판 통을 그날 목표 '+planLabel(T)+'대로)과 겉(계좌를 섞기판 통 75 : 현금 25로) 둘 다 맞춥니다.'); if(title==='매매 없음') title='정기 리밸 예고'; }
+  if(m===12 && dd>=24){ acts.push('연말 — 새해 첫 거래일에 <b>정기 리밸</b>: 속(섞기판 통을 그날 목표 '+planLabel(T)+'대로)과 겉(계좌 비율 — 아래 현금 통 칸대로 · 투입 중엔 없음) 둘 다 맞춥니다.'); if(title==='매매 없음') title='정기 리밸 예고'; }
   // [2026-11-01] 처음 옮기는 날: 안내 상자의 '맞췄습니다'를 누르기 전까지는 현행 1.7 어제 목표 → 오늘 섞기판 목표로 주문을 보여 준다
   let acked=false; try{ acked=localStorage.getItem('sig:plan-ack')==='MIX33-20261101b'; }catch(e){}
   if(!acked){ const O=A.prevOld, ks=['QQQ','QLD','TQQQ','BOXX'], dl=ks.map(k=>[k,T[k]-O[k]]).filter(x=>x[1]!==0);
@@ -1171,8 +1183,136 @@ function renderOrder(R){
     + '<div class="aux-order '+cls+'"><h4>'+title+'</h4><ul>'
     + (acts.length?acts:['오늘은 손대지 않습니다. 목표 배분 '+planLabel(T)+'.']).map(a=>'<li>'+a+'</li>').join('')
     + '</ul><div class="aux-why">'+(why.join(' ')||'&nbsp;')
-    + ' · 집행은 다음 거래일 오후 3시쯤 직접(파는 것부터), 지정가로.</div></div>';
+    + ' · 집행은 다음 거래일 오후 3시쯤 직접(파는 것부터), 지정가로.</div></div>'
+    + cashBlock(R);   // [2026-12-03] 현금 통 새 규칙
 }
+// ══ [2026-12-03] 현금 통 새 규칙 — 주문 칸에서만 따로 계산 (신호 · 칸 판정 · 빚 방어 · 빚 바닥 공격 · 시트 기록과 무관) ══
+//   계좌 = 섞기판 통 75 : 현금 통 25 (또는 70 : 30 — 주문 칸에서 고름, 'sig:cash-ratio').
+//   평소 XLP(신호를 따르지 않음). 판정은 그날 종가, 집행은 다음 거래일.
+//   ① 피하기 걸쇠: 섞기판 목표가 BOXX 100 이고 QQQ 종가 ≤ 52주(252봉, 오늘 포함) 최고 종가 × (1 − 0.25) → 켜짐.
+//      섞기판 목표가 BOXX 100 이 아니게 되면 꺼짐. 켜진 동안 현금 통 = BOXX. 빚 방어와는 무관.
+//   ② 빚 바닥 공격이 켜진 날 → 현금 통 전부를 섞기판 통에 투입(투입 중엔 재맞춤 · 새해 겉 리밸 없음).
+//   ③ 빚 바닥 공격이 꺼진 날 → 계좌의 25(30)%를 현금 통으로 복원(그때 피하기 걸쇠가 켜져 있으면 BOXX로).
+//   근거: 「현금 통 새 규칙 — XLP 피하기 · 빚 바닥 공격 투입 (2026-12-03)」. 이 걷기는 그 백테스트의 sim(…,0.25,0,…,'og')과 같은 순서다.
+const CASH = { esc: 0.25, hiN: 252 };
+function cashRatio(){ const el=document.getElementById('cash-ratio'); return (el && el.value==='30') ? 30 : 25; }
+// closes · b100(참/거짓) · og(0/1) → 날마다 현금 통 상태('XLP' | 'BOXX' | 'INJ')와 바뀐 날 목록
+function cashWalk(closes, b100, og){
+  const n=closes.length, st=new Array(n), dd=new Array(n), hiA=new Array(n), ev=[], dq=[];
+  let esc=false;
+  for(let i=0;i<n;i++){
+    const c=closes[i];
+    while(dq.length && closes[dq[dq.length-1]]<=c) dq.pop();
+    dq.push(i);
+    while(dq[0]<=i-CASH.hiN) dq.shift();
+    const hi=closes[dq[0]]; hiA[i]=hi; dd[i]=hi>0 ? c/hi-1 : 0;
+    if(!b100[i]) esc=false; else if(!esc && dd[i]<=-CASH.esc+1e-12) esc=true;
+    st[i]=og[i]===1 ? 'INJ' : (esc ? 'BOXX' : 'XLP');
+    if(i>0 && st[i]!==st[i-1]) ev.push({i, from:st[i-1], to:st[i]});
+  }
+  return {st, dd, hi:hiA, ev};
+}
+function cashPot(R){
+  const mx=R && R._mixArr, og=R && R._ogArr, n=RAW.length;
+  if(!mx || !og || n<2 || mx.length!==n || og.length!==n) return null;
+  const b100=mx.map(t=>(t.QQQ+(t.QLD||0)+t.TQQQ)===0);
+  const W=cashWalk(RAW.map(r=>r.close), b100, Array.from(og, x=>x?1:0)), L=n-1;
+  let k=W.ev.length-1; const since=k>=0 ? RAW[W.ev[k].i].date : RAW[0].date;
+  return { st:W.st[L], prev:W.st[L-1], dd:W.dd[L], hi:W.hi[L], b100:b100[L], og:og[L]?1:0, since, date:RAW[L].date,
+           ev:W.ev.map(e=>({d:RAW[e.i].date, from:e.from, to:e.to})) };
+}
+const CASH_NAME = { XLP:'XLP', BOXX:'BOXX', INJ:'섞기판 통에 투입 중' };
+function cashBlock(R){
+  let C;
+  try{ C=cashPot(R); }catch(e){ console.error(e); return '<div class="warn r">현금 통 계산 중 오류 — 섞기판 주문에는 영향 없습니다.</div>'; }
+  if(!C) return '';
+  const c=cashRatio(), w=100-c, pct=x=>(Math.abs(x)<0.0005?0:x*100).toFixed(1)+'%';
+  const val_=parseFloat((document.getElementById('trn-value')||{}).value), has=isFinite(val_)&&val_>0;
+  const acts=[]; let cls='';
+  const head = C.st==='INJ' ? '현금 통 = 없음 — 섞기판 통에 투입 중 (계좌 전체가 섞기판 통)' : '현금 통 = '+C.st+' (계좌 '+c+'%)';
+  let sub;
+  if(C.st!==C.prev){
+    cls='act';
+    if(C.st==='INJ'){
+      sub='오늘 바뀜: '+C.prev+' 전부 → 섞기판 통에 투입';
+      acts.push('다음 거래일에 현금 통(<b>'+C.prev+'</b>) 전부 팔아 섞기판 통에 넣고, 섞기판 통 전체를 오늘 목표(<b>'+planLabel(R.mix)+'</b>)대로 맞춥니다.');
+      acts.push('투입 중에는 재맞춤이 없습니다 — 계좌 전체가 위 섞기판 주문만 따릅니다(새해 겉 리밸도 없음).');
+    } else if(C.prev==='INJ'){
+      sub='오늘 바뀜: 복원 — 계좌의 '+c+'%를 '+C.st+'로';
+      acts.push('다음 거래일에 섞기판 통(지금은 계좌 전체)에서 <b>'+c+'%</b>만큼 종목 비율대로 팔아 <b>'+C.st+'</b>를 삽니다 → 섞기판 통 '+w+' : 현금 통 '+c+'.'
+        +(has?' 평가액 칸 기준 ≈ '+Math.round(val_*c/100).toLocaleString('ko-KR')+'.':''));
+      if(C.st==='BOXX') acts.push('지금 섞기판 목표가 BOXX 100이고 QQQ가 52주 최고 대비 −25% 아래로 떨어진 뒤라 XLP 대신 BOXX입니다. BOXX 100이 끝나면 XLP로 바꾸라는 주문이 이 칸에 나옵니다.');
+    } else if(C.st==='BOXX'){
+      sub='오늘 바뀜: 피하기 — XLP → BOXX';
+      acts.push('다음 거래일에 XLP 전부 팔아 BOXX를 삽니다 (섞기판 통은 손대지 않음).');
+    } else {
+      sub='오늘 바뀜: 되돌리기 — BOXX → XLP';
+      acts.push('다음 거래일에 BOXX 전부 팔아 XLP를 삽니다 (섞기판 통은 손대지 않음).');
+    }
+  } else {
+    sub='오늘 바뀜 없음 · 주문 없음';
+    acts.push(C.st==='INJ' ? '계좌 전체가 섞기판 통입니다. 빚 바닥 공격이 꺼지는 날 복원 주문이 나옵니다.'
+                           : '현금 통에는 <b>'+C.st+'</b>를 들고 있으면 됩니다 (계좌의 '+c+'%). 지금 계좌의 현금 통이 '+C.st+'가 아니면(예: '+(C.st==='XLP'?'BOXX · XLU':'XLP')+') 다음 거래일에 '+C.st+'로 바꿉니다.');
+  }
+  const m=+C.date.slice(5,7), dd=+C.date.slice(8,10);
+  if(m===12 && dd>=24) acts.push(C.st==='INJ' ? '연말 — 투입 중이라 새해 겉 리밸은 없습니다.'
+                                             : '연말 — 새해 첫 거래일에 계좌를 섞기판 통 '+w+' : 현금 통('+C.st+') '+c+'로 맞춥니다.');
+  const why='지금 상태 <b>'+CASH_NAME[C.st]+'</b> — '+kDate(C.since)+' 판정부터. 조건(오늘 종가): 섞기판 목표 BOXX 100 '+(C.b100?'<b>예</b>':'아니오')
+    +' · QQQ 52주 최고 종가 대비 <b>'+pct(C.dd)+'</b> (피하기 문턱 −25%) · 빚 바닥 공격 '+(C.og?'<b>켜짐</b>':'꺼짐')+'.';
+  const last=C.ev.slice(-8).reverse().map(e=>'<tr><td>'+e.d+'</td><td>'+CASH_NAME[e.from]+' → '+CASH_NAME[e.to]+'</td></tr>').join('');
+  return '<div class="aux-order '+cls+'"><h4>'+head+'</h4><div class="aux-why" style="margin:-4px 0 8px">'+sub+'</div><ul>'
+    + acts.map(a=>'<li>'+a+'</li>').join('')
+    + '</ul><div class="aux-why">'+why+' · 집행은 다음 거래일.</div>'
+    + (last?'<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">지난 현금 통 바뀜 (판정일 · 최근 8번)</summary><table class="mix" style="margin-top:6px"><tr><th>판정일</th><th>바뀜 (다음 거래일 집행)</th></tr>'+last+'</table></details>':'')
+    + '</div>';
+}
+// 판정 카드 한 줄 — 지금 들고 있어야 할 현금 통 (오늘 바뀌면 다음 거래일 할 일)
+function cashLine(R){
+  const C=cashPot(R); if(!C) return '';
+  const c=cashRatio();
+  if(C.st!==C.prev){
+    const what = C.st==='INJ' ? C.prev+' 전부 → 섞기판 통에 투입' : C.prev==='INJ' ? '계좌의 '+c+'%를 '+C.st+'로 복원' : C.prev+' → '+C.st;
+    return '현금 통: '+what+' (다음 거래일 · 아래 오늘 주문 칸)';
+  }
+  return C.st==='INJ' ? '현금 통: 없음 — 섞기판 통에 투입 중 ('+C.since+' 판정부터)' : '현금 통 = '+C.st+' (계좌 '+c+'%) · '+C.since+' 판정부터';
+}
+// ?test — 현금 통 자기 점검(가벼움). 판정 · 주문 · 저장값 · 시트 기록을 건드리지 않는다(RAW · VIX_MAP은 되돌림).
+function cashSelfTest(){
+  const rows=[], ok=(name,pass,got,want)=>rows.push([name,pass?'PASS':'FAIL',String(got),String(want)]);
+  const W=(c,b,o)=>cashWalk(c,b,o).st.join(',');
+  // 1~6: 정답 사례(입력 → 기대)
+  ok('① BOXX100 · −30% → BOXX, BOXX100 끝 → XLP', W([100,70,70,70],[0,1,1,0],[0,0,0,0])==='XLP,BOXX,BOXX,XLP', W([100,70,70,70],[0,1,1,0],[0,0,0,0]), 'XLP,BOXX,BOXX,XLP');
+  ok('② BOXX100인데 −20% → XLP 그대로', W([100,80,80],[0,1,1],[0,0,0])==='XLP,XLP,XLP', W([100,80,80],[0,1,1],[0,0,0]), 'XLP,XLP,XLP');
+  ok('③ 걸쇠: −26% 뒤 −10%로 올라도 BOXX100이면 BOXX', W([100,74,90,90],[1,1,1,0],[0,0,0,0])==='XLP,BOXX,BOXX,XLP', W([100,74,90,90],[1,1,1,0],[0,0,0,0]), 'XLP,BOXX,BOXX,XLP');
+  ok('④ BOXX100 아님 · −40% → XLP', W([100,60],[0,0],[0,0])==='XLP,XLP', W([100,60],[0,0],[0,0]), 'XLP,XLP');
+  ok('⑤ 바닥 공격 켜짐 → 투입, 꺼질 때 걸쇠 켜져 있으면 BOXX', W([100,70,70,70],[0,1,1,1],[0,0,1,0])==='XLP,BOXX,INJ,BOXX', W([100,70,70,70],[0,1,1,1],[0,0,1,0]), 'XLP,BOXX,INJ,BOXX');
+  ok('⑥ 바닥 공격 꺼질 때 BOXX100 아님 → XLP', W([100,90,95],[0,0,0],[0,1,0])==='XLP,INJ,XLP', W([100,90,95],[0,0,0],[0,1,0]), 'XLP,INJ,XLP');
+  const c7=[100].concat(Array(251).fill(80),[74]), s7=cashWalk(c7,Array(253).fill(1),Array(253).fill(0)).st;
+  const c8=[100].concat(Array(250).fill(80),[74]), s8=cashWalk(c8,Array(252).fill(1),Array(252).fill(0)).st;
+  ok('⑦ 52주 = 252봉(오늘 포함): 252봉 안의 고점은 셈 · 253봉 전은 뺌', s8[251]==='BOXX' && s7[252]==='XLP', s8[251]+' / '+s7[252], 'BOXX / XLP');
+  // 8: 실제 자료(내장 QQQ ~2026-09-30) — 판정일(집행 하루 전). 백테스트 기록과 같은지
+  const sR=RAW, sV=VIX_MAP;
+  try{
+    RAW=parseBase(); buildVixMap(); const R=runAll(), C=cashPot(R), has=(d,to)=>C.ev.some(e=>e.d===d && e.to===to);
+    // 2000-11: 내장 자료에선 섞기판 BOXX 100이 11-13에 시작(백테스트의 v2 CSV로는 11-10 — 이 파일에 v2 CSV를 넣으면 11-10, 12번 모두 백테스트와 같음 · 2026-12-03 확인)
+    const want=[['2000-11-13','BOXX'],['2002-09-03','INJ'],['2005-10-31','XLP'],['2008-03-10','BOXX'],['2008-05-01','XLP'],['2008-09-17','BOXX'],
+                ['2009-02-02','INJ'],['2011-02-28','XLP'],['2022-05-09','BOXX'],['2023-01-04','XLP'],['2023-01-31','INJ'],['2024-12-31','XLP']];
+    want.forEach(([d,to])=>ok('⑧ 실제 자료 '+d+' → '+CASH_NAME[to], has(d,to), has(d,to)?'있음':'없음', '있음'));
+    rows.push(['⑨ (기록) 실제 자료 바뀜 전체 '+C.ev.length+'번','INFO',C.ev.map(e=>e.d+':'+e.to).join(' '),'—']);
+  }catch(e){ ok('⑧ 실제 자료 실행', false, e && e.message, '오류 없음'); }
+  finally{ RAW=sR; VIX_MAP=sV; }
+  return rows;
+}
+if(/[?&]test\b/.test(location.search)) window.addEventListener('load', ()=>{
+  try{
+    const rows=cashSelfTest(), nf=rows.filter(r=>r[1]==='FAIL').length, box=document.createElement('div');
+    box.className='panel'; box.style.cssText='max-width:960px;margin:14px auto';
+    box.innerHTML='<div class="panel-title">현금 통 자기 점검 (?test) — '+(nf?'🔴 FAIL '+nf:'🟢 모두 PASS')+' · '+rows.length+'건</div><table class="mix"><tr><th>점검</th><th>결과</th><th>나온 값</th><th>기대</th></tr>'
+      +rows.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td style="word-break:break-all">'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')+'</table>';
+    document.body.insertBefore(box, document.body.firstChild);
+    window.__CASH_TEST=rows;
+  }catch(e){ console.error('현금 통 자기 점검 오류', e); window.__CASH_TEST=[['실행','FAIL',String(e&&e.message),'']]; }
+});
 // ═══════════════════════════════════════════════════════════
 
 // [2026-10-01] 뉴욕 현지 날짜·시각(분). 서머타임은 브라우저 시간대 DB가 처리한다.
@@ -1279,7 +1419,7 @@ document.getElementById('p-bounce').disabled=S.useR;
 })();
 // ══ [저장] API 키 · 로그 시크릿 기기별 기억 (localStorage) ═══
 (function(){
-  const F=['api-key','log-secret','trn-value','vix-relay','debt-relay'];   // [2026-11-15] 빚 중계 주소 추가   // [2026-11-01] VIX 중계 주소 추가. [2026-10-11] trn-since·trn-stage 삭제
+  const F=['api-key','log-secret','trn-value','vix-relay','debt-relay','cash-ratio'];   // [2026-12-03] 현금 통 비율   // [2026-11-15] 빚 중계 주소 추가   // [2026-11-01] VIX 중계 주소 추가. [2026-10-11] trn-since·trn-stage 삭제
   F.forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     // 사파리 프라이빗 모드 등에서 localStorage 접근 자체가 예외를 던진다.
@@ -1290,7 +1430,7 @@ document.getElementById('p-bounce').disabled=S.useR;
     el.addEventListener('change',()=>{
       try{ localStorage.setItem('sig:'+id, el.value); }catch(e){}
       // 평가액을 고치면 마지막 판정으로 주문 상자만 다시 그린다 (재수신 없음)
-      if(id==='trn-value' && LAST_R) renderOrder(LAST_R);
+      if((id==='trn-value'||id==='cash-ratio') && LAST_R){ renderOrder(LAST_R); if(id==='cash-ratio') try{ const ce=document.getElementById('v-cash'); if(ce) ce.textContent=cashLine(LAST_R); }catch(e){} }
     });
   });
 })();
@@ -1682,6 +1822,48 @@ async function xcRunUI() {
   } catch (e) { out.innerHTML = '<div class="warn r">맞대조 중 오류: ' + String(e && e.message || e) + ' — 판정 · 기록에는 영향 없습니다.</div>'; console.error(e); }
 }
 document.getElementById('btn-xc').addEventListener('click', xcRunUI);
+
+// ══ [2026-12-02] 현금 통 점검 — XLP와 QQQ의 일간 수익 상관(최근 252 · 60 거래일). 보기 전용: 전역 · 저장값 · 시트 기록을 건드리지 않는다 ══
+// [2026-12-03] 현금 통이 XLP만이 되어 XLU를 뺐다.
+// 역사 기준(2000-01~2026-12, Yahoo 종가, 252일 창): XLP 중앙 0.61 · 상위 10% 0.79 · 최고 0.85(2020-06).
+const CC = { pMed: 0.61, p90: 0.79 };
+function ccCorr(a, b) { const n = a.length; if (n < 20) return null; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+  let c = 0, va = 0, vb = 0; for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; c += x * y; va += x * x; vb += y * y; } return va > 0 && vb > 0 ? c / Math.sqrt(va * vb) : null; }
+function ccStats(Q, P) {   // Q · P = Map(날짜 → 종가). 둘 다 있는 날만, 마지막 252 · 60 거래일
+  const ds = [...Q.keys()].filter(d => P.has(d)).sort();
+  const r = m => ds.slice(1).map((d, i) => m.get(d) / m.get(ds[i]) - 1);
+  const q = r(Q), p = r(P), n = q.length, w = k => [Math.max(0, n - k), n];
+  const c = (x, y, k) => { const [a, b] = w(k); return ccCorr(x.slice(a, b), y.slice(a, b)); };
+  return { last: ds[ds.length - 1], n, p252: c(q, p, 252), p60: c(q, p, 60) };
+}
+function ccLevel(S) {
+  if (S.p252 == null) return 0;
+  return S.p252 >= CC.p90 ? 1 : 0;   // 역사 상위 10% 이상이면 기록만
+}
+async function ccLoad(tk, key) {
+  const to = new Date(), from = new Date(); from.setDate(to.getDate() - 420);
+  const url = `https://api.massive.com/v2/aggs/ticker/${tk}/range/1/day/${from.toISOString().split('T')[0]}/${to.toISOString().split('T')[0]}?adjusted=true&sort=asc&limit=5000&apiKey=${key}`;
+  const j = await (await ftimeout(url, 20000)).json();
+  if (!j || !j.results || !j.results.length) throw new Error(tk + ': ' + String((j && (j.error || j.message || j.status)) || '빈 응답').slice(0, 60));
+  const m = new Map(); const ny = nyNow();
+  j.results.forEach(r => { const d = new Date(r.t).toISOString().split('T')[0]; if (!(d === ny.date && ny.min < 16 * 60 + 10)) m.set(d, r.c); });   // 장중 봉 제외
+  return m;
+}
+async function ccRunUI() {
+  const out = document.getElementById('cc-body'), key = (document.getElementById('api-key').value || '').trim();
+  if (!key) { out.innerHTML = '<div class="warn r">위에 Massive API Key를 넣으세요.</div>'; return; }
+  out.innerHTML = '<div class="hint">받는 중...</div>';
+  try {
+    const Q = await ccLoad('QQQ', key), P = await ccLoad('XLP', key);
+    const S = ccStats(Q, P), lv = ccLevel(S), f = x => x == null ? '—' : x.toFixed(2);
+    const head = ['🟢 보통 — 현금 통(XLP)은 나스닥과 따로 움직이는 중', '🟡 기록만 — XLP가 역사 상위 10%만큼 나스닥과 같이 움직이는 중. 새해 점검에 적어 두고 다음 해에 다시 본다'][lv];
+    out.innerHTML = `<div class="why2" style="font-size:15px"><b>${head}</b><br>기준일 ${S.last} · 일간 수익 상관(QQQ와)</div>
+      <table class="mix" style="margin-top:6px"><tr><th></th><th>최근 252일(1년)</th><th>최근 60일</th><th>역사 중앙 · 상위 10%</th></tr>
+      <tr><td>XLP</td><td><b>${f(S.p252)}</b></td><td>${f(S.p60)}</td><td>${CC.pMed.toFixed(2)} · ${CC.p90.toFixed(2)}</td></tr></table>
+      <div class="hint">🟡 = XLP 1년 상관 ${CC.p90.toFixed(2)}(역사 상위 10%) 이상. 판단 문턱은 시험으로 고른 값이 아니라 점검용이다 — 경보는 매도 신호가 아니다. 판정 · 주문 · 시트 기록 · 저장값은 바뀌지 않습니다.</div>`;
+  } catch (e) { out.innerHTML = '<div class="warn r">받지 못했습니다: ' + String(e && e.message || e) + ' — 판정 · 기록에는 영향 없습니다.</div>'; }
+}
+document.getElementById('btn-cc').addEventListener('click', ccRunUI);
 
 </script>
 </body>
