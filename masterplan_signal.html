@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MasterPlan — Signal Tower · 플랜 A 섞기판 3×3 (새 플랜 A ½ + 트라이팟 ⅔ ½)</title>
+<!-- 2026-12-04 고침 (Dan 결정): ① 빚 바닥 공격은 하이일드 방아쇠(빚 방어)가 먼저 당겨진 뒤에만 켜진다 — 방아쇠가 당겨지면 장전, 장전된 상태에서 초과분 −30% 걸쇠가 켜지는 날 바닥 공격 시작(장전은 그때 씀). 장전 없이 −30% 걸쇠가 켜지면 그 걸쇠가 꺼질 때까지 바닥 공격 없음. 섞기판(QQQ 몫 → QLD)과 현금 통 투입 모두 이 정의를 씀. ② 현금 통 투입은 바닥 공격이 켜진 날 현금 통이 BOXX(피하기 중)일 때만. XLP면 투입 없음. 근거: 「현금 통 새 규칙 고침 (2026-12-04)」. ?test 에 장전 · BOXX 조건 점검 추가. -->
 <!-- 2026-12-03 현금 통 새 규칙 (2026-12-03 Dan 결정): 계좌 = 섞기판 통 75 : 현금 통 25 (또는 70 : 30 — 주문 칸에서 고름, sig:cash-ratio). 현금 통은 평소 XLP(신호 안 따름). ① 피하기: 섞기판 목표 BOXX 100 이고 QQQ 종가가 52주(252봉) 최고 종가 대비 −25% 이하 → 다음 거래일 XLP→BOXX, BOXX 100이 끝나면 다음 거래일 BOXX→XLP. ② 투입: 빚 바닥 공격이 켜진 날 → 다음 거래일 현금 통 전부를 섞기판 통에 넣음(투입 중엔 재맞춤 없음). ③ 복원: 빚 바닥 공격이 꺼진 날 → 다음 거래일 계좌의 25(30)%를 다시 현금 통으로. ④ 새해 첫 거래일 겉 리밸(투입 중엔 없음). 신호 계산 · 칸 판정 · 빚 방어 · 빚 바닥 공격 · 시트 기록은 그대로 — 현금 통은 따로 계산해 판정 카드 한 줄(cashLine)과 주문 칸(cashBlock)에만 보임(cashWalk · cashPot). 현금 통 점검 패널은 XLU를 빼고 XLP만. ?test 로 열면 현금 통 자기 점검 표. -->
 <!-- 2026-11-17b 빚 자료 경고를 맨 위로: ① 빚 중계가 3일(서로 다른 날) 넘게 실패하면 노란 경고('sig:debt-fail') ② 발표 일정보다 늦은 월 자료 — 신용잔고(FINRA, 다음 달 셋째 주)는 28일부터 지난달분, M2(H.6, 다음 달 넷째 화요일)는 29일부터 지난달분이 있어야 함 — 1달 늦으면 노란, 2달 이상이면 주황 ③ 빚 경보가 켜졌고 방아쇠를 기다리는 동안 하이일드가 4일 넘게 묵으면 주황. 판정·주문·시트 기록은 그대로. -->
 <!-- 2026-11-17 빚 바닥 공격 추가 (2026-11-17 결정): 신용잔고÷M2 초과분이 어떤 달 −30% 이하 → 켜짐(걸쇠), 켜진 뒤 어떤 달 0% 이상 → 꺼짐. 자료는 빚 방어와 같이 '다음 달 마지막 날'부터. 켜진 동안 섞기판 목표의 QQQ 몫을 QLD로(TQQQ·BOXX 그대로). 하이일드 조건 없음. 빚 방어 방아쇠가 당겨진 날엔 적용하지 않음(둘은 같은 때 켜질 수 없음). 칸 판정·빚 방어·크래쉬 투입·재검토 모형·시트 키·열은 그대로 — 바닥 공격이 꺼진 날의 판정은 고치기 전과 같음. -->
@@ -241,7 +242,7 @@
     <div class="metric"><div class="k">VIX10 (최근 10거래일 평균) · 기준일 VIX</div><div class="v sm" id="m-vix">—</div></div>
     <div class="metric"><div class="k">252일 최고 종가 · 고점 대비</div><div class="v sm" id="m-dd">—</div></div>
     <div class="metric"><div class="k">그림자 (기록용 · 따르지 않음)</div><div class="v sm" id="m-shadow">—</div></div>
-    <div class="metric"><div class="k">빚 방어 · 빚 바닥 공격 (신용잔고÷M2 초과분 40% 걸쇠 + 하이일드 +0.5 / −30% 걸쇠)</div><div class="v sm" id="m-debt">—</div></div>
+    <div class="metric"><div class="k">빚 방어 · 빚 바닥 공격 (신용잔고÷M2 초과분 40% 걸쇠 + 하이일드 +0.5 / 방아쇠 뒤 −30% 걸쇠)</div><div class="v sm" id="m-debt">—</div></div>
   </div>
   <div id="warns"></div>
 </div>
@@ -302,7 +303,7 @@
       <select id="cash-ratio"><option value="25">75 : 25</option><option value="30">70 : 30</option></select></div>
   </div>
   <div class="hint">목표 배분 = ½ 새 플랜 A + ½ 트라이팟 ⅔ (위 3×3 표) — <b>섞기판 통 안</b>의 비중입니다. 목표가 어제와 다르면 그날 총액으로 섞기판 통 전체를 새 목표대로 맞춥니다 &middot; 칸만 바뀌고 배분이 같으면 매매 없음 &middot; 집행은 다음 거래일 오후 3시쯤 직접(파는 것부터).<br>
-    계좌 전체 = 섞기판 통 75 : 현금 통 25 (또는 70 : 30 — 위에서 고름). 현금 통은 평소 XLP · 신호를 따르지 않음. <b>피하기</b>: 섞기판 목표 BOXX 100 이고 QQQ가 52주 최고 종가 대비 −25% 이하 → XLP를 BOXX로, BOXX 100이 끝나면 XLP로 · <b>투입</b>: 빚 바닥 공격이 켜지면 현금 통 전부를 섞기판 통에 · <b>복원</b>: 빚 바닥 공격이 꺼지면 계좌의 25(30)%를 다시 현금 통으로 · 모두 판정 다음 거래일 집행 &middot; 새해 첫 거래일 정기 리밸은 속(통 안 비중)과 겉(계좌 비율) 둘 다 — 투입 중엔 겉 리밸 없음.<br>
+    계좌 전체 = 섞기판 통 75 : 현금 통 25 (또는 70 : 30 — 위에서 고름). 현금 통은 평소 XLP · 신호를 따르지 않음. <b>피하기</b>: 섞기판 목표 BOXX 100 이고 QQQ가 52주 최고 종가 대비 −25% 이하 → XLP를 BOXX로, BOXX 100이 끝나면 XLP로 · <b>투입</b>: 빚 바닥 공격(하이일드 방아쇠가 먼저 당겨진 뒤 −30%)이 켜지는 날 현금 통이 BOXX(피하기 중)면 전부를 섞기판 통에 — XLP면 투입 없음 · <b>복원</b>: 빚 바닥 공격이 꺼지면 계좌의 25(30)%를 다시 현금 통으로 · 모두 판정 다음 거래일 집행 &middot; 새해 첫 거래일 정기 리밸은 속(통 안 비중)과 겉(계좌 비율) 둘 다 — 투입 중엔 겉 리밸 없음.<br>
     현행 1.7(STRONG QQQ 65 · TQQQ 35 / MID A안 코어 QQQ 35 · 손절 10% / OUT BOXX 100)은 그림자 기록만 합니다.</div>
 </div>
 
@@ -407,6 +408,7 @@ function paintVix(note){
 //   효과: 방아쇠가 당겨진 날의 목표에서 TQQQ 몫을 QQQ에 더한다(Q+T, T 0, BOXX 그대로). 칸 판정·크래쉬 투입·재검토 모형은 그대로(원래 목표).
 //   [2026-11-17] 빚 바닥 공격(걸쇠): 어떤 달 초과분 ≤ −30 → 켜짐, 켜진 뒤 어떤 달 초과분 ≥ 0 → 꺼짐(효력 날짜는 위와 같음). 하이일드 조건 없음.
 //     효과: 켜진 동안 목표의 QQQ 몫을 QLD로(TQQQ·BOXX 그대로). 빚 방어 방아쇠가 당겨진 날엔 쓰지 않는다. 근거: 「빚 바닥 공격 시험 (2026-11-17)」.
+//   [2026-12-04] 단, 하이일드 방아쇠가 먼저 당겨져 '장전'된 뒤 켜진 걸쇠만 바닥 공격(ogArm). 1999~ 바닥 공격 2002-08 · 2009-01만 남고 2023-01은 빠짐.
 //   자료: 내장 이력(신용잔고 FINRA 1997-01~ · M2 FRED M2SL · 하이일드 FRED BAMLH0A0HYM2 1996-12-31~) + 빚 중계(Apps Script) + 손 입력.
 //   같은 날짜·달이면 받은 값('sig:debt-cache', 최신 수정값) > 내장 > 손 입력('sig:debt-manual').
 const DEBT = { a: 2.742582, b: 1.095289, on: 40, off: 0, w: 0.5, offOn: -30, offOff: 0 };   // [2026-11-17] offOn·offOff = 빚 바닥 공격
@@ -447,11 +449,12 @@ function debtGuard(){
   const al=new Uint8Array(n), tg=new Uint8Array(n), og=new Uint8Array(n), hv=new Array(n).fill(null), lo=new Array(n).fill(null);
   const hd=D.hyDates; let e=0, st=false, hp=0, L=Infinity, trig=false, onSince=null, trigSince=null;
   let oe=0, os=false, offSince=null;   // [2026-11-17] 빚 바닥 공격
+  const osA=new Uint8Array(n);   // [2026-12-04] −30% 걸쇠(장전 전)
   for(let i=0;i<n;i++){
     const d=RAW[i].date;
     while(e<M.ev.length && M.ev[e].eff<=d){ st=M.ev[e].on; e++; }
     while(oe<M.oev.length && M.oev[oe].eff<=d){ os=M.oev[oe].on; oe++; }
-    if(os){ og[i]=1; if(offSince===null) offSince=d; } else offSince=null;
+    osA[i]=os?1:0;   // [2026-12-04] 바닥 공격 여부는 아래 ogArm에서(방아쇠 장전 필요)
     // 하루 늦춤: 전 거래일(RAW[i-1]) 날짜까지의 마지막 하이일드
     let h=null; if(i>0){ const pd=RAW[i-1].date; while(hp<hd.length && hd[hp]<=pd) hp++; if(hp>0) h=D.hy.get(hd[hp-1]); }
     hv[i]=h;
@@ -460,9 +463,23 @@ function debtGuard(){
     if(h!=null && isFinite(h)) L=Math.min(L,h);
     if(!trig && h!=null && isFinite(h) && h-L>=DEBT.w-1e-9){ trig=true; trigSince=d; }
     al[i]=1; tg[i]=trig?1:0; lo[i]=isFinite(L)?L:null; }
+  // [2026-12-04] 바닥 공격 = 방아쇠 장전 뒤 켜진 −30% 걸쇠
+  const AR=ogArm(osA, tg); og.set(AR.og);
+  for(let i=0;i<n;i++){ if(og[i]){ if(offSince===null) offSince=RAW[i].date; } else offSince=null; }
   const k=n-1, asOf=n?RAW[k].date:'9999', lastRow=[...M.rows].reverse().find(r=>r.ex!=null && r.eff<=asOf)||null;   // 그날까지 쓸 수 있던 마지막 달
   return {al,tg,og,hv,lo, info:{on:!!al[k], trig:!!tg[k], onSince, trigSince, h:hv[k], L:lo[k], lastRow, lastHY:hd.length?hd[hd.length-1]:'', ev:M.ev,
-          off:!!og[k], offSince, oev:M.oev}}; }
+          off:!!og[k], offSince, oev:M.oev, offRaw:!!osA[k], arm:!!AR.arm[k]}}; }
+// [2026-12-04] 빚 바닥 공격 장전: 방아쇠(tg)가 당겨지면 장전. 장전된 상태에서 −30% 걸쇠(os)가 켜지는 날 바닥 공격 시작(장전 씀).
+//   걸쇠가 꺼지면 바닥 공격도 꺼짐. 장전 없이 켜진 걸쇠는 꺼질 때까지 바닥 공격이 아님. arm[i] = 그날 끝의 장전 상태.
+function ogArm(os, tg){
+  const n=os.length, og=new Uint8Array(n), arm=new Uint8Array(n); let a=false, on=false, prev=0;
+  for(let i=0;i<n;i++){
+    if(!on && os[i] && !prev && a){ on=true; a=false; }
+    if(!os[i]) on=false;
+    prev=os[i]?1:0; og[i]=on?1:0;
+    if(tg[i]) a=true;
+    arm[i]=a?1:0; }
+  return {og, arm}; }
 // 빚 방어(방아쇠): TQQQ 몫 → QQQ. [2026-11-17] 빚 바닥 공격: QQQ 몫 → QLD (빚 방어 방아쇠가 당겨진 날엔 쓰지 않음).
 function debtApply(t,on,off){ if(on) return (t.TQQQ>0) ? tgt(t.QQQ+t.TQQQ,0) : t;
   return (off && t.QQQ>0) ? {QQQ:0,QLD:t.QQQ,TQQQ:t.TQQQ,BOXX:t.BOXX} : t; }
@@ -778,7 +795,7 @@ function render(R){
   (function(){ const el=document.getElementById('m-debt'), I=R.debt; if(!el||!I) return; const f=v=>(v!=null&&isFinite(v))?(+v).toFixed(2):'—';
     const lr=I.lastRow, ex=lr?lr.ym+' 초과분 '+lr.ex.toFixed(1)+'%':'자료 없음';
     el.innerHTML = I.off ? ex+' · <b style="color:var(--green)">빚 바닥 공격 켜짐</b> ('+I.offSince+'~) — QQQ 몫을 QLD로 (초과분 0% 이상이면 꺼짐)'+(R.mix.QLD>0?'':' (지금 목표엔 QQQ 없음 · 바꿀 것 없음)')   // [2026-11-17]
-      : !I.on ? ex+' · 빚 경보 꺼짐 (40% 이상이면 켜짐) · 빚 바닥 공격 꺼짐 (−30% 이하면 켜짐)'
+      : !I.on ? ex+' · 빚 경보 꺼짐 (40% 이상이면 켜짐) · 빚 바닥 공격 꺼짐 '+(I.offRaw?'(초과분 −30% 이하지만 하이일드 방아쇠가 먼저 당겨지지 않아 바닥 공격 아님)':I.arm?'(방아쇠 당겨졌음 · 장전 — 초과분 −30% 이하면 켜짐)':'(방아쇠가 먼저 당겨진 뒤 −30% 이하면 켜짐 · 지금 장전 안 됨)')   // [2026-12-04]
       : ex+' · <b style="color:var(--orange)">빚 경보 켜짐</b> ('+I.onSince+'~) · 하이일드 '+f(I.h)+' / 최저 '+f(I.L)+' (차 '+(I.h!=null&&I.L!=null?(I.h-I.L>=0?'+':'')+(I.h-I.L).toFixed(2):'—')+', 방아쇠 +0.50)'
         +(I.trig?' · <b style="color:var(--red)">방아쇠 당겨짐</b> ('+I.trigSince+'~) — TQQQ 몫을 QQQ로'+(planShort(R.mix)===planShort(R.mixRaw)?' (지금 목표엔 TQQQ 없음 · 바꿀 것 없음)':''):' · 방아쇠 대기');
     const lh=I.lastHY, gap=lh?Math.round((new Date(R.date)-new Date(lh))/864e5):0;
@@ -908,6 +925,21 @@ function computeAt(FULL,k){
   try{ return runAll(); }   // [2026-11-01] 섞기판(엔진 + 트라이팟)
   finally{ RAW=save; }
 }
+// [2026-12-04b] 시트 메모에 현금 통 상태 — 그날까지의 종가로 cashWalk를 다시 돌림(밀린 날 채움도 그날 기준). 메모 문자열만 — 키·열 그대로.
+function cashMemo(R){
+  try{ const mx=R&&R._mixArr, og=R&&R._ogArr, L=mx?mx.length-1:-1;
+    if(L<1 || !og || og.length!==mx.length || !RAW[L] || RAW[L].date!==R.date) return '';
+    const W=cashWalk(RAW.slice(0,L+1).map(r=>r.close), mx.map(t=>(t.QQQ+(t.QLD||0)+t.TQQQ)===0), Array.from(og,x=>x?1:0));
+    const st=W.st[L], pv=W.st[L-1];
+    return ` cash=${st}${st!==pv?' cashFrom='+pv:''} ratio=${cashRatio()} dd52=${(W.dd[L]*100).toFixed(2)}%`;
+  }catch(e){ return ''; } }
+// [2026-12-04c] 시트 메모에 빚 상태 — 그날 판정 기준(밀린 날 채움도 그날 기준). al 경보 · tg 방아쇠(빚 방어) · arm 장전 · og 바닥 공격 · l30 −30% 걸쇠(장전 전) · ex 그날 쓸 수 있던 마지막 달 초과분 · hy 하루 늦춘 하이일드 · hyLo 경보 뒤 최저. 메모 문자열만 — 키·열 그대로.
+function debtMemo(R){
+  try{ const I=R&&R.debt; if(!I) return '';
+    const b=v=>v?1:0, f2=v=>(v!=null&&isFinite(v))?(+v).toFixed(2):'', lr=I.lastRow;
+    return ` debt=al${b(I.on)}/tg${b(I.trig)}/arm${b(I.arm)}/og${b(I.off)}/l30_${b(I.offRaw)}`
+      +(lr&&lr.ex!=null?` ex=${lr.ex.toFixed(1)}%(${lr.ym})`:'')+` hy=${f2(I.h)}`+(I.on?` hyLo=${f2(I.L)}`:'');
+  }catch(e){ return ''; } }
 function buildRow(R, src){
   const arr = R._regArr || [], mx = R._mixArr || [], L = arr.length-1;
   const prev = arr.length>=2 ? arr[L-1] : null;
@@ -920,7 +952,7 @@ function buildRow(R, src){
                + `ATRp${val('p-atr-p')}/M${val('p-atr-m')} k=${val('p-k')} m=${val('p-m')}% `
                + `vol=${val('p-vol')}%/bw${val('p-bw')}%/win${val('p-volwin')} `
                + `E=${S.useE?'ON':'OFF'} R=${S.useR?'ON':'OFF'}`
-               + ((R._mixRawArr && planShort(R._mixRawArr[L])!==planShort(mx[L])) ? ` ${mx[L].QLD>0?'debtOffense':'debtGuard'}=ON raw=${planShort(R._mixRawArr[L])}` : '');   // [2026-11-17] 바닥 공격이 바꾼 날은 debtOffense   // 메모 문자열만 — 키·열 그대로 · [2026-11-15] 빚 방어가 목표를 바꾼 날만 덧붙임
+               + ((R._mixRawArr && planShort(R._mixRawArr[L])!==planShort(mx[L])) ? ` ${mx[L].QLD>0?'debtOffense':'debtGuard'}=ON raw=${planShort(R._mixRawArr[L])}` : '') + cashMemo(R) + debtMemo(R);   // [2026-12-04c] + 빚 상태 · [2026-12-04b] + 현금 통 · [2026-11-17] 바닥 공격이 바꾼 날은 debtOffense   // 메모 문자열만 — 키·열 그대로 · [2026-11-15] 빚 방어가 목표를 바꾼 날만 덧붙임
   const row = {
     ts: new Date().toISOString(),
     date: R.date,
@@ -1135,7 +1167,7 @@ function renderOrder(R){
   if(cellSw) why.push((A.prevA!==A.a?'플랜 A '+ANAME[A.prevA]+' → '+ANAME[A.a]:'플랜 A '+ANAME[A.a]+' 그대로')+' · '+(A.prevT!==A.t?'트라이팟 '+TNAME[A.prevT]+' → '+TNAME[A.t]:'트라이팟 '+TNAME[A.t]+' 그대로')+'.');
   if(dgSw) why.push(A.dg?'빚 방어 켜짐 — 빚 경보 중 하이일드가 최저보다 0.5 넘게 벌어짐: TQQQ 몫을 QQQ로'+(planLabel(A.raw)===planLabel(T)?' (지금 목표엔 TQQQ 없음 · 매매 없음).':'.'):'빚 방어 꺼짐 — 빚 경보가 꺼짐(초과분 0% 아래): 원래 목표로.');
   else if(A.dg && planLabel(A.raw)!==planLabel(T)) why.push('빚 방어 적용 중 (원래 목표 '+planLabel(A.raw)+').');
-  if(ogSw) why.push(A.og?'빚 바닥 공격 켜짐 — 초과분 −30% 이하: QQQ 몫을 QLD로'+(planLabel(A.raw)===planLabel(T)?' (지금 목표엔 QQQ 없음 · 매매 없음).':'.'):'빚 바닥 공격 꺼짐 — 초과분 0% 이상: QLD를 QQQ로 되돌림.');
+  if(ogSw) why.push(A.og?'빚 바닥 공격 켜짐 — 하이일드 방아쇠가 당겨진 뒤 초과분 −30% 이하: QQQ 몫을 QLD로'+(planLabel(A.raw)===planLabel(T)?' (지금 목표엔 QQQ 없음 · 매매 없음).':'.'):'빚 바닥 공격 꺼짐 — 초과분 0% 이상: QLD를 QQQ로 되돌림.');
   else if(A.og && planLabel(A.raw)!==planLabel(T)) why.push('빚 바닥 공격 적용 중 (원래 목표 '+planLabel(A.raw)+').');
   if(late){   // [2026-11-16]
     const whose=H.seed?'빚 방어 전 목표':'마지막으로 본 목표('+kDate(H.d)+' 기준일)';
@@ -1192,6 +1224,7 @@ function renderOrder(R){
 //   ① 피하기 걸쇠: 섞기판 목표가 BOXX 100 이고 QQQ 종가 ≤ 52주(252봉, 오늘 포함) 최고 종가 × (1 − 0.25) → 켜짐.
 //      섞기판 목표가 BOXX 100 이 아니게 되면 꺼짐. 켜진 동안 현금 통 = BOXX. 빚 방어와는 무관.
 //   ② 빚 바닥 공격이 켜진 날 → 현금 통 전부를 섞기판 통에 투입(투입 중엔 재맞춤 · 새해 겉 리밸 없음).
+//      [2026-12-04] 단, 그 전날 현금 통이 BOXX(피하기 중)일 때만. XLP면 투입 없음 — 크래쉬 때만 넣으려는 것.
 //   ③ 빚 바닥 공격이 꺼진 날 → 계좌의 25(30)%를 현금 통으로 복원(그때 피하기 걸쇠가 켜져 있으면 BOXX로).
 //   근거: 「현금 통 새 규칙 — XLP 피하기 · 빚 바닥 공격 투입 (2026-12-03)」. 이 걷기는 그 백테스트의 sim(…,0.25,0,…,'og')과 같은 순서다.
 const CASH = { esc: 0.25, hiN: 252 };
@@ -1199,7 +1232,7 @@ function cashRatio(){ const el=document.getElementById('cash-ratio'); return (el
 // closes · b100(참/거짓) · og(0/1) → 날마다 현금 통 상태('XLP' | 'BOXX' | 'INJ')와 바뀐 날 목록
 function cashWalk(closes, b100, og){
   const n=closes.length, st=new Array(n), dd=new Array(n), hiA=new Array(n), ev=[], dq=[];
-  let esc=false;
+  let esc=false, inj=false;
   for(let i=0;i<n;i++){
     const c=closes[i];
     while(dq.length && closes[dq[dq.length-1]]<=c) dq.pop();
@@ -1207,7 +1240,9 @@ function cashWalk(closes, b100, og){
     while(dq[0]<=i-CASH.hiN) dq.shift();
     const hi=closes[dq[0]]; hiA[i]=hi; dd[i]=hi>0 ? c/hi-1 : 0;
     if(!b100[i]) esc=false; else if(!esc && dd[i]<=-CASH.esc+1e-12) esc=true;
-    st[i]=og[i]===1 ? 'INJ' : (esc ? 'BOXX' : 'XLP');
+    if(inj){ if(og[i]!==1) inj=false; }   // [2026-12-04] 투입은 바닥 공격이 켜진 날 전날 현금 통이 BOXX일 때만
+    else if(og[i]===1 && i>0 && og[i-1]!==1 && st[i-1]==='BOXX') inj=true;
+    st[i]=inj ? 'INJ' : (esc ? 'BOXX' : 'XLP');
     if(i>0 && st[i]!==st[i-1]) ev.push({i, from:st[i-1], to:st[i]});
   }
   return {st, dd, hi:hiA, ev};
@@ -1258,7 +1293,7 @@ function cashBlock(R){
   if(m===12 && dd>=24) acts.push(C.st==='INJ' ? '연말 — 투입 중이라 새해 겉 리밸은 없습니다.'
                                              : '연말 — 새해 첫 거래일에 계좌를 섞기판 통 '+w+' : 현금 통('+C.st+') '+c+'로 맞춥니다.');
   const why='지금 상태 <b>'+CASH_NAME[C.st]+'</b> — '+kDate(C.since)+' 판정부터. 조건(오늘 종가): 섞기판 목표 BOXX 100 '+(C.b100?'<b>예</b>':'아니오')
-    +' · QQQ 52주 최고 종가 대비 <b>'+pct(C.dd)+'</b> (피하기 문턱 −25%) · 빚 바닥 공격 '+(C.og?'<b>켜짐</b>':'꺼짐')+'.';
+    +' · QQQ 52주 최고 종가 대비 <b>'+pct(C.dd)+'</b> (피하기 문턱 −25%) · 빚 바닥 공격 '+(C.og?'<b>켜짐</b>':'꺼짐')+' (투입은 켜지는 날 현금 통이 BOXX일 때만).';
   const last=C.ev.slice(-8).reverse().map(e=>'<tr><td>'+e.d+'</td><td>'+CASH_NAME[e.from]+' → '+CASH_NAME[e.to]+'</td></tr>').join('');
   return '<div class="aux-order '+cls+'"><h4>'+head+'</h4><div class="aux-why" style="margin:-4px 0 8px">'+sub+'</div><ul>'
     + acts.map(a=>'<li>'+a+'</li>').join('')
@@ -1286,7 +1321,14 @@ function cashSelfTest(){
   ok('③ 걸쇠: −26% 뒤 −10%로 올라도 BOXX100이면 BOXX', W([100,74,90,90],[1,1,1,0],[0,0,0,0])==='XLP,BOXX,BOXX,XLP', W([100,74,90,90],[1,1,1,0],[0,0,0,0]), 'XLP,BOXX,BOXX,XLP');
   ok('④ BOXX100 아님 · −40% → XLP', W([100,60],[0,0],[0,0])==='XLP,XLP', W([100,60],[0,0],[0,0]), 'XLP,XLP');
   ok('⑤ 바닥 공격 켜짐 → 투입, 꺼질 때 걸쇠 켜져 있으면 BOXX', W([100,70,70,70],[0,1,1,1],[0,0,1,0])==='XLP,BOXX,INJ,BOXX', W([100,70,70,70],[0,1,1,1],[0,0,1,0]), 'XLP,BOXX,INJ,BOXX');
-  ok('⑥ 바닥 공격 꺼질 때 BOXX100 아님 → XLP', W([100,90,95],[0,0,0],[0,1,0])==='XLP,INJ,XLP', W([100,90,95],[0,0,0],[0,1,0]), 'XLP,INJ,XLP');
+  ok('⑥ 바닥 공격 꺼질 때 BOXX100 아님 → XLP', W([100,70,90,95],[0,1,0,0],[0,0,1,0])==='XLP,BOXX,INJ,XLP', W([100,70,90,95],[0,1,0,0],[0,0,1,0]), 'XLP,BOXX,INJ,XLP');
+  ok('⑥b (12-04) 바닥 공격이 켜져도 현금 통이 XLP면 투입 없음', W([100,90,95],[0,0,0],[0,1,0])==='XLP,XLP,XLP', W([100,90,95],[0,0,0],[0,1,0]), 'XLP,XLP,XLP');
+  ok('⑥c (12-04) 피하기 뒤 BOXX100이 끝나 XLP로 돌아온 다음 바닥 공격 → 투입 없음(2023형)', W([100,70,70,80,80],[0,1,0,0,0],[0,0,0,1,1])==='XLP,BOXX,XLP,XLP,XLP', W([100,70,70,80,80],[0,1,0,0,0],[0,0,0,1,1]), 'XLP,BOXX,XLP,XLP,XLP');
+  const A_=(o,t)=>Array.from(ogArm(o,t).og).join('');
+  ok('⑥d (12-04) 방아쇠 없이 −30% 걸쇠 → 바닥 공격 아님', A_([0,1,1,0],[0,0,0,0])==='0000', A_([0,1,1,0],[0,0,0,0]), '0000');
+  ok('⑥e (12-04) 방아쇠 뒤 −30% 걸쇠 → 켜짐, 걸쇠 꺼지면 꺼짐', A_([0,0,1,1,0],[1,0,0,0,0])==='00110', A_([0,0,1,1,0],[1,0,0,0,0]), '00110');
+  ok('⑥f (12-04) 장전은 한 번 쓰면 없어짐 — 다음 걸쇠는 새 방아쇠가 있어야', A_([0,1,0,1],[1,0,0,0])==='0100', A_([0,1,0,1],[1,0,0,0]), '0100');
+  ok('⑥g (12-04) 장전 없이 켜진 걸쇠 도중 방아쇠가 와도 그 걸쇠 동안은 아님', A_([1,1,1,0],[0,1,0,0])==='0000', A_([1,1,1,0],[0,1,0,0]), '0000');
   const c7=[100].concat(Array(251).fill(80),[74]), s7=cashWalk(c7,Array(253).fill(1),Array(253).fill(0)).st;
   const c8=[100].concat(Array(250).fill(80),[74]), s8=cashWalk(c8,Array(252).fill(1),Array(252).fill(0)).st;
   ok('⑦ 52주 = 252봉(오늘 포함): 252봉 안의 고점은 셈 · 253봉 전은 뺌', s8[251]==='BOXX' && s7[252]==='XLP', s8[251]+' / '+s7[252], 'BOXX / XLP');
@@ -1296,9 +1338,24 @@ function cashSelfTest(){
     RAW=parseBase(); buildVixMap(); const R=runAll(), C=cashPot(R), has=(d,to)=>C.ev.some(e=>e.d===d && e.to===to);
     // 2000-11: 내장 자료에선 섞기판 BOXX 100이 11-13에 시작(백테스트의 v2 CSV로는 11-10 — 이 파일에 v2 CSV를 넣으면 11-10, 12번 모두 백테스트와 같음 · 2026-12-03 확인)
     const want=[['2000-11-13','BOXX'],['2002-09-03','INJ'],['2005-10-31','XLP'],['2008-03-10','BOXX'],['2008-05-01','XLP'],['2008-09-17','BOXX'],
-                ['2009-02-02','INJ'],['2011-02-28','XLP'],['2022-05-09','BOXX'],['2023-01-04','XLP'],['2023-01-31','INJ'],['2024-12-31','XLP']];
+                ['2009-02-02','INJ'],['2011-02-28','XLP'],['2022-05-09','BOXX'],['2023-01-04','XLP']];   // [2026-12-04] 2023-01-31 투입 · 2024-12-31 복원은 새 규칙에서 없음
     want.forEach(([d,to])=>ok('⑧ 실제 자료 '+d+' → '+CASH_NAME[to], has(d,to), has(d,to)?'있음':'없음', '있음'));
+    const og23=R._ogArr.some((v,i)=>v && RAW[i].date>='2022-06-01' && RAW[i].date<='2025-06-30');
+    ok('⑧b (12-04) 2023~24 빚 바닥 공격 없음(그때 방아쇠 장전 안 됨)', !og23, og23?'있음':'없음', '없음');
+    ok('⑧c (12-04) 현금 통 바뀜 10번(투입 2번)', C.ev.length===10 && C.ev.filter(e=>e.to==='INJ').length===2, C.ev.length+'번 · 투입 '+C.ev.filter(e=>e.to==='INJ').length, '10번 · 투입 2');
     rows.push(['⑨ (기록) 실제 자료 바뀜 전체 '+C.ev.length+'번','INFO',C.ev.map(e=>e.d+':'+e.to).join(' '),'—']);
+    // [2026-12-04b] 시트 메모의 현금 통 — 오늘 줄 = 현금 통 칸, 밀린 날 줄 = 그날 기준
+    const m0=cashMemo(R); ok('⑩ 시트 메모 오늘 cash = 현금 통 칸', m0.indexOf(' cash='+C.st+' ')>=0, m0, ' cash='+C.st);
+    const kAt=d=>RAW.findIndex(r=>r.date===d), FULLR=RAW;
+    [['2002-09-03','cash=INJ cashFrom=BOXX'],['2002-09-04','cash=INJ ratio'],['2005-10-31','cash=XLP cashFrom=INJ'],['2022-05-09','cash=BOXX cashFrom=XLP'],['2023-01-31','cash=XLP ratio']].forEach(([d,w])=>{
+      const k=kAt(d), Rk=k>0?computeAt(FULLR,k):null, m=Rk?cashMemo(Rk):'';
+      ok('⑩b 밀린 날 줄 '+d+' 메모', m.indexOf(w)>=0, m, w); });
+    // [2026-12-04c] 시트 메모의 빚 상태 — 그날 기준
+    [['2000-02-15','debt=al1/tg0/arm0/og0/l30_0'],['2008-01-15','debt=al1/tg1/arm1/og0/l30_0'],['2009-03-02','debt=al0/tg0/arm0/og1/l30_1'],
+     ['2012-06-01','debt=al0/tg0/arm0/og0/l30_0'],['2023-03-01','debt=al0/tg0/arm0/og0/l30_1']].forEach(([d,w])=>{
+      const k=kAt(d), Rk=k>0?computeAt(FULLR,k):null, m=Rk?debtMemo(Rk):'';
+      ok('⑪ 밀린 날 줄 '+d+' 빚 메모', m.indexOf(w)>=0, m, w); });
+    const dm=debtMemo(R), I=R.debt; ok('⑪b 오늘 줄 빚 메모 = 빚 칸 상태', dm.indexOf('debt=al'+(I.on?1:0)+'/tg'+(I.trig?1:0)+'/arm'+(I.arm?1:0)+'/og'+(I.off?1:0))>=0, dm, '빚 칸과 같음');
   }catch(e){ ok('⑧ 실제 자료 실행', false, e && e.message, '오류 없음'); }
   finally{ RAW=sR; VIX_MAP=sV; }
   return rows;
